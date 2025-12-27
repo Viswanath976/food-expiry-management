@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Food Expiry Management</title>
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        body {
+            background-color: #f0f2f5;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            padding: 30px 0;
+        }
+
+        h1, h2 {
+            color: #343a40;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .form-section, .table-section, .response-section {
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 15px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+
+        .form-label {
+            font-weight: 600;
+        }
+
+        .btn-group button {
+            margin-right: 10px;
+        }
+
+        .table tbody tr.expired {
+            background-color: #f8d7da !important; /* red background for expired food */
+        }
+
+        pre {
+            background-color: #212529;
+            color: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            max-height: 300px;
+            overflow: auto;
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+
+    <h1>Food Expiry Management System</h1>
+
+    <!-- Form Section -->
+    <div class="form-section">
+        <h2>Add / Update / Delete Food</h2>
+        <div class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label">Food ID</label>
+                <input type="number" id="foodId" class="form-control" placeholder="ID (for update/delete)">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Food Name</label>
+                <input type="text" id="name" class="form-control" placeholder="Enter food name">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Quantity</label>
+                <input type="number" id="quantity" class="form-control" placeholder="Quantity">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Expiry Date</label>
+                <input type="date" id="expiryDate" class="form-control">
+            </div>
+        </div>
+
+        <div class="btn-group mt-4">
+            <button class="btn btn-success" onclick="addFood()">Add Food</button>
+            <button class="btn btn-primary" onclick="updateFood()">Update Food</button>
+            <button class="btn btn-danger" onclick="deleteFood()">Delete Food</button>
+            <button class="btn btn-warning" onclick="getExpiredFood()">Expired Food</button>
+            <button class="btn btn-info" onclick="getAllFood()">All Food</button>
+        </div>
+    </div>
+
+    <!-- Table Section -->
+    <div class="table-section">
+        <h2>Food List</h2>
+        <table class="table table-bordered table-hover">
+            <thead class="table-dark">
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Quantity</th>
+                    <th>Expiry Date</th>
+                </tr>
+            </thead>
+            <tbody id="foodTable"></tbody>
+        </table>
+    </div>
+
+    <!-- Response Section -->
+    <div class="response-section">
+        <h2>API Response</h2>
+        <pre id="result">Waiting for response...</pre>
+    </div>
+</div>
+
+<script>
+    const baseUrl = "http://localhost:8080/food";
+
+    function addFood() {
+        const food = {
+            name: document.getElementById("name").value,
+            quantity: document.getElementById("quantity").value,
+            expiryDate: document.getElementById("expiryDate").value
+        };
+        fetch(baseUrl + "/add", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(food)
+        })
+        .then(res => res.json())
+        .then(data => {
+            document.getElementById("result").textContent = JSON.stringify(data, null, 2);
+            getAllFood();
+        });
+    }
+
+    function updateFood() {
+        const id = document.getElementById("foodId").value;
+        const food = {
+            name: document.getElementById("name").value,
+            quantity: document.getElementById("quantity").value,
+            expiryDate: document.getElementById("expiryDate").value
+        };
+        fetch(baseUrl + "/update/" + id, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(food)
+        })
+        .then(res => res.json())
+        .then(data => {
+            document.getElementById("result").textContent = JSON.stringify(data, null, 2);
+            getAllFood();
+        });
+    }
+
+    function deleteFood() {
+        const id = document.getElementById("foodId").value;
+        fetch(baseUrl + "/delete/" + id, { method: "DELETE" })
+        .then(res => res.text())
+        .then(data => {
+            document.getElementById("result").textContent = data;
+            getAllFood();
+        });
+    }
+
+    function getAllFood() {
+        fetch(baseUrl + "/all")
+        .then(res => res.json())
+        .then(data => displayTable(data));
+    }
+
+    function getExpiredFood() {
+        fetch(baseUrl + "/expired")
+        .then(res => res.json())
+        .then(data => displayTable(data, true));
+    }
+
+    function displayTable(data, highlightExpired=false) {
+        let rows = "";
+        const today = new Date().toISOString().split('T')[0];
+
+        data.forEach(food => {
+            let expiredClass = "";
+            if (highlightExpired || food.expiryDate < today) expiredClass = "expired";
+
+            rows += `
+                <tr class="${expiredClass}">
+                    <td>${food.id}</td>
+                    <td>${food.name}</td>
+                    <td>${food.quantity}</td>
+                    <td>${food.expiryDate}</td>
+                </tr>
+            `;
+        });
+
+        document.getElementById("foodTable").innerHTML = rows;
+    }
+</script>
+
+</body>
+</html>
